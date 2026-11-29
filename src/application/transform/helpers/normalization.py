@@ -7,7 +7,7 @@ from typing import Any
 
 import pendulum
 from pyflink.common import Row
-
+from src.common.format import TIMESTAMP_FORMAT, DATE_FORMAT
 
 class NormalizeTransaction:
     """Normalize raw transaction maps/rows for downstream processing."""
@@ -16,6 +16,28 @@ class NormalizeTransaction:
     _uppercase_fields = {"currency"}
     _decimal_fields = {"amount"}
     _float_fields = {"latitude", "longitude"}
+    _timestamp_fields = {"event_timestamp"}
+
+    @classmethod
+    def set_lowercase_fields(cls, value: dict):
+        cls._lowercase_fields = value
+
+    @classmethod
+    def set_uppercase_fields(cls, value: dict):
+        cls._uppercase_fields = value
+
+    @classmethod
+    def set_decimal_fields(cls, value: dict):
+        cls._decimal_fields = value
+
+    @classmethod
+    def set_float_fields(cls, value: dict):
+        cls._float_fields = value
+
+    @classmethod
+    def set_timestamp_fields(cls, value: dict):
+        cls._timestamp_fields = value
+
 
     @staticmethod
     def _to_mapping(value: Any) -> dict[str, Any]:
@@ -57,16 +79,16 @@ class NormalizeTransaction:
         raise TypeError(f"Unsupported float value: {type(value)!r}")
 
     @staticmethod
-    def _parse_timestamp(value: Any) -> datetime | None:
+    def _parse_timestamp(value: Any) -> Any:
         if value is None:
             return None
         if isinstance(value, datetime):
-            return value.replace(tzinfo=None)
+            return value
         if isinstance(value, str):
             try:
-                return pendulum.parse(value.strip()).naive()
+                return pendulum.parse(value.strip())
             except (TypeError, ValueError):
-                return pendulum.parse(value.strip(), strict=False).naive()
+                return pendulum.parse(value.strip(), strict=False)
         return value
 
     @classmethod
@@ -91,7 +113,7 @@ class NormalizeTransaction:
                 if key_name in cls._lowercase_fields:
                     normalized[key_name] = stripped.lower()
                     continue
-                if key_name == "event_timestamp":
+                if key_name in cls._timestamp_fields:
                     normalized[key_name] = cls._parse_timestamp(stripped)
                     continue
                 if key_name in cls._decimal_fields:
@@ -109,7 +131,7 @@ class NormalizeTransaction:
             if key_name in cls._float_fields:
                 normalized[key_name] = cls._parse_float(value_to_normalize)
                 continue
-            if key_name == "event_timestamp":
+            if key_name in cls._timestamp_fields:
                 normalized[key_name] = cls._parse_timestamp(value_to_normalize)
                 continue
 

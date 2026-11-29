@@ -1,3 +1,0 @@
-import math
-
-MAX_GLOBAL_WINDOW

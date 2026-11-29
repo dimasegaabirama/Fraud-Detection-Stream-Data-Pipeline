@@ -1,7 +1,7 @@
 from .api import ApiSettings
 from .endpoint import SourceSettings, SinkSettings
 from .infra import KafkaSettings, HadoopSettings, HiveSettings, RedisSettings
-from .pipeline import PipelineSettings
+from .job import JobSettings
 from .rules import RulesSettings
 
 __all__ = [
@@ -12,6 +12,6 @@ __all__ = [
     "HiveSettings", 
     "HadoopSettings", 
     "KafkaSettings", 
-    "PipelineSettings", 
+    "JobSettings", 
     "RulesSettings"
 ]

@@ -22,25 +22,34 @@ redis:
   host: localhost
   port: "6379"
   db: "0"
-  max_connections: 4
-  socket_timeout: 0.1           # seconds, keep it small: this is on the realtime path
-  socket_connect_timeout: 0.5   # seconds
-  socket_keepalive: true
-  decode_responses: true
-  health_check_interval: 30
-  protocol: 3
+  configs:
+    max_connections: 4
+    socket_timeout: 0.1           # seconds, keep it small: this is on the realtime path
+    socket_connect_timeout: 0.5   # seconds
+    socket_keepalive: true
+    decode_responses: true
+    health_check_interval: 30
+    protocol: 2
 
 
 # === PIPELINE CONFIG ===
 
-pipeline:
-  catalog: "fraud_detection_catalog"
-  database: "fraud_detection"
+job:
+  job_name: "fraud-detection"
   parallelism: 4
-  state_backend: "rocksdb"      # sliding windows live in Flink keyed state
-  checkpoint_interval: 60000
-  checkpoint_dir: "/opt/flink/checkpoints"
-  savepoint_dir: "/opt/flink/savepoints"
+  checkpoint:
+    interval_ms: 60000 
+    timeout_ms: 600000 
+    min_pause_ms: 30000 
+    mode: "EXACTLY_ONCE"
+    tolerable_failures: 3
+    dir: "/opt/flink/checkpoints"
+    savepoint_dir: "/opt/flink/savepoints"
+  state:
+    backend: "rocksdb"
+    max_lookback_ms: 360000
+    bucket_ms: 120000
+    dedup_ttl_ms: 360000
 
 sources:
   transactions:
@@ -76,68 +85,81 @@ api:
 
 # === RULES CONFIG ===
 rules:
+  db:
+    port: 5432
+    database: fraud_rules
+    schema: public
+    slot_name: fraud_rules_slot
+    publication: fraud_rules_pub
+    tables: [rule_config, rule_threshold, rule_factor, rule_policy]
 
-  global_window_size_ms: 3600000
-  global_window_slide_ms: 
+  version: latest
+  # version_override:
 
-  rule_policy:
-    otp: 50
-    review: 100
-    block: 150
+state:
+  bucket_ms: 60000
+  max_lookback_ms: 3600000
 
-  amount:
-    single:
-      window_ms: 86400000
-      threshold:
-        low:    {value: 1000, score: 10}
-        medium: {value: 5000, score: 50}
-        high:   {value: 8000, score: 80}
-    rolling:
-      window_ms: 86400000
-      threshold:
-        low:    {value: 3000,  score: 10}
-        medium: {value: 10000, score: 50}
-        high:   {value: 20000, score: 80}
-    factors:
-      direction: {in: 1.2}
-      segment: {business: 3.0}
-      transaction_type: {refund: 0.8, cashout: 0.8, withdrawal: 0.8}
+  dedup_ttl_ms: 3600000 
 
-  device:
-    window_ms: 3600000  # 1 Hour
-    threshold:
-      low:    {value: 2, score: 10}
-      medium: {value: 3, score: 50}
-      high:   {value: 5, score: 80}
-    factors:
-      direction: {in: 1.2}
-      transaction_type: {refund: 0.8}
+  # rule_policy:
+  #   otp: 50
+  #   review: 100
+  #   block: 150
 
-  ip_address:
-    window_ms: 600000   # 10 Minute
-    threshold:
-      low:    {value: 2, score: 10}
-      medium: {value: 4, score: 50}
-      high:   {value: 6, score: 80}
-    factors:
-      segment: {business: 1.5}
-      transaction_type: {cashout: 0.8, withdrawal: 0.8, transfer: 0.9, refund: 1.1, top_up: 1.1}
+  # amount:
+  #   single:
+  #     lookback_ms: 86400000
+  #     threshold:
+  #       low:    {value: 1000, score: 10}
+  #       medium: {value: 5000, score: 50}
+  #       high:   {value: 8000, score: 80}
+  #   rolling:
+  #     lookback_ms: 86400000
+  #     threshold:
+  #       low:    {value: 3000,  score: 10}
+  #       medium: {value: 10000, score: 50}
+  #       high:   {value: 20000, score: 80}
+  #   factors:
+  #     direction: {in: 1.2}
+  #     segment: {business: 3.0}
+  #     transaction_type: {refund: 0.8, cashout: 0.8, withdrawal: 0.8}
 
-  speed:
-    threshold:
-      low:    {value: 2, score: 10}
-      medium: {value: 4, score: 50}
-      high:   {value: 6, score: 80}
-    factors:
-      segment: {business: 1.2, retail: 1.1}
+  # device:
+  #   lookback_ms: 3600000  # 1 Hour
+  #   threshold:
+  #     low:    {value: 2, score: 10}
+  #     medium: {value: 3, score: 50}
+  #     high:   {value: 5, score: 80}
+  #   factors:
+  #     direction: {in: 1.2}
+  #     transaction_type: {refund: 0.8}
 
-  velocity:
-    window_ms: 60000   # 10 Minute
-    threshold:
-      low:    {value: 5,  score: 10}
-      medium: {value: 10, score: 50}
-      high:   {value: 20, score: 80}
-    factors:
-      direction: {out: 0.9}
-      segment: {business: 1.5}
-      transaction_type: {cashout: 0.8, withdrawal: 0.8, transfer: 0.9, payment: 1.2, top_up: 1.2}
+  # ip_address:
+  #   lookback_ms: 600000   # 10 Minute
+  #   threshold:
+  #     low:    {value: 2, score: 10}
+  #     medium: {value: 4, score: 50}
+  #     high:   {value: 6, score: 80}
+  #   factors:
+  #     segment: {business: 1.5}
+  #     transaction_type: {cashout: 0.8, withdrawal: 0.8, transfer: 0.9, refund: 1.1, top_up: 1.1}
+
+  # speed:
+  #   threshold:
+  #     low:    {value: 2, score: 10}
+  #     medium: {value: 4, score: 50}
+  #     high:   {value: 6, score: 80}
+  #   factors:
+  #     segment: {business: 1.2, retail: 1.1}
+
+  # velocity:
+  #   lookback_ms: 60000   # 10 Minute
+  #   threshold:
+  #     low:    {value: 5,  score: 10}
+  #     medium: {value: 10, score: 50}
+  #     high:   {value: 20, score: 80}
+  #   factors:
+  #     direction: {out: 0.9}
+  #     segment: {business: 1.5}
+  #     transaction_type: {cashout: 0.8, withdrawal: 0.8, transfer: 0.9, payment: 1.2, top_up: 1.2}

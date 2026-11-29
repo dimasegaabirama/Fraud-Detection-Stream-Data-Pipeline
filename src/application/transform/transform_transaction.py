@@ -1,37 +1,33 @@
+from typing import Literal
 from logging import Logger
-from contextlib import contextmanager
-from typing import Any
 
 import pendulum
 from pydantic import ValidationError
-from pyflink.common import Types, Time
+from pyflink.common import Time, Types
 from pyflink.datastream.functions import KeyedProcessFunction, RuntimeContext
-from pyflink.datastream.state import ValueStateDescriptor, StateTtlConfig
+from pyflink.datastream.state import StateTtlConfig, ValueStateDescriptor
 
-from src.application.transform.helpers import NormalizeTransaction
-from src.common.tags import DEAD_LETTER_TAG, DUPLICATE_TAG, BLACKLIST_TAG
-from src.common.format import TIMESTAMP_FORMAT
 from src.config.settings import AppSettings
-
-from src.contracts.side_events import DeadLetterEvent, DuplicateEvent, BlacklistEvent
-from src.contracts.raw_events import Transaction
+from src.models.enums import BlacklistType
+from src.application.transform.helpers import NormalizeTransaction
+from src.common.tags import BLACKLIST_TAG, DEAD_LETTER_TAG, DUPLICATE_TAG
 from src.contracts.cleaned_events import CleanedTransaction
+from src.contracts.raw_events import Transaction
+from src.contracts.side_events import BlacklistEvent, DeadLetterEvent, DuplicateEvent
+from integrations.redis.reader.blacklist_reader import BlacklistReader
 
-from src.integrations.redis.blacklist import BlacklistClient
-
-DEDUP_TTL_MS = 300_000
 
 class TransformTransaction(KeyedProcessFunction):
-    def __init__(self, logger, settings, blacklist_client):
+    def __init__(self, logger: Logger, settings: AppSettings, blacklist_reader: BlacklistReader):
         self.logger = logger
-        self.pipeline = settings.pipeline
-        self.blacklist_client = blacklist_client
+        self.blacklist_reader = blacklist_reader
+        self.settings = settings.job
 
     def open(self, runtime_context: RuntimeContext):
         ttl_config = StateTtlConfig(
             update_type=StateTtlConfig.UpdateType.OnCreateAndWrite,
             state_visibility=StateTtlConfig.StateVisibility.NeverReturnExpired,
-            ttl=Time.milliseconds(DEDUP_TTL_MS),
+            ttl=Time.milliseconds(self.settings.state.dedup_ttl_ms),
             cleanup_strategies=StateTtlConfig.CleanupStrategies.RocksdbCompactFilterCleanupStrategy(1000)
         )
 
@@ -41,15 +37,31 @@ class TransformTransaction(KeyedProcessFunction):
             )
         )
 
+    def _is_transaction_blocked(
+        self,
+        value: dict, 
+        user_id_field: str | None = None, 
+        ip_address_field: str | None = None
+    ):
+        user_id = value.get(user_id_field)
+        ip_address = value.get(ip_address_field)
 
-    def _blacklist_reason(self, txn: Transaction) -> str | None:
-        if self.blacklist_client.is_user_id_blacklist(user_id=txn.user_id):
-            return "USER_ID BLACKLIST"
-        if self.blacklist_client.is_ip_address_blacklist(ip_address=txn.ip_address):
-            return "IP_ADDRESS BLACKLIST"
+        if user_id:
+            self.blacklist_reader.is_blacklist(
+                blacklist_type=BlacklistType.USER_ID,
+                value=user_id
+            )
+            return f"User ID blacklist: {user_id}"
+        if ip_address:
+            self.blacklist_reader.is_blacklist(
+                blacklist_type=BlacklistType.IP_ADDRESS,
+                value=ip_address
+            )
+            return f"IP Address blacklist: {ip_address}"
         return None
 
-    def _get_processed_timestamp(self, ctx) -> int:
+
+    def _get_processed_timestamp(self, ctx: "KeyedProcessFunction.Context") -> int:
         return ctx.timer_service().current_processing_time()
 
     def _get_event_timestamp(self, text: str) -> int:
@@ -58,27 +70,30 @@ class TransformTransaction(KeyedProcessFunction):
     def process_element(self, value, ctx: "KeyedProcessFunction.Context"):
 
         try:
-            txn = Transaction.model_validate(value)
+            transaction = Transaction.model_validate(value).model_dump()
+            
+            normalize_transaction = NormalizeTransaction.map(transaction)
+            standarize_transaction = StandarizeTransaction
 
-            reason = self._blacklist_reason(txn)
-            if reason:
-                self.logger.debug(f"Blacklist: transaction_id={ctx.get_current_key()}, reason={reason}")
-                yield BLACKLIST_TAG, BlacklistEvent(info=reason, value=txn)
+            is_blocked = self._is_transaction_blocked(
+                value=normalize_transaction,
+                user_id_field="user_id",
+                ip_address_field="ip_address"
+            )
+
+            if is_blocked:
+                self.logger.debug(f"Blacklist: transaction_id={ctx.get_current_key()}")
+                yield BLACKLIST_TAG, BlacklistEvent(reason=is_blocked, value=normalize_transaction)
                 return
 
             if self.seen.value():
                 self.logger.debug(f"Duplicate: transaction_id={ctx.get_current_key()}")
-                yield DUPLICATE_TAG, DuplicateEvent(value=txn)
+                yield DUPLICATE_TAG, DuplicateEvent(value=normalize_transaction)
                 return
             
             self.seen.update(True)
 
-            cleaned = NormalizeTransaction.map(value)
-            cleaned_transaction = CleanedTransaction(
-                **cleaned,
-                event_timestamp_ms=self._get_event_timestamp(txn.event_timestamp),
-                processed_timestamp_ms=self._get_processed_timestamp(ctx),
-            )
+            cleaned_transaction = CleanedTransaction
 
             yield cleaned_transaction
 

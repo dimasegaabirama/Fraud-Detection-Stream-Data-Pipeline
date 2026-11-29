@@ -7,6 +7,7 @@ import redis
 from redis.connection import ConnectionPool
 
 from src.config.settings import AppSettings
+from copy import deepcopy
 
 
 class RedisClient:
@@ -14,12 +15,25 @@ class RedisClient:
 
     def __init__(self, logger: Logger, settings: AppSettings):
         self.logger = logger or logging.getLogger(__name__)
-        self.settings = settings
+        self.settings = settings.redis
 
         if not RedisClient._pool:
-            RedisClient._pool = ConnectionPool(**settings.redis.model_dump())
+            RedisClient._pool = self._create_connection_pool()
 
         self.conn = redis.Redis(connection_pool=self._pool)
+
+    def _create_connection_pool(self):
+        settings = self.settings
+        configs = self.settings.configs.model_dump()
+
+        return ConnectionPool(
+            host=settings.host, 
+            port=settings.port, 
+            db=settings.db,
+            username=settings.username,
+            password=settings.password.get_secret_value() if settings.password else None,
+            **configs
+        )
 
     def get_data(self, key) -> Any | None:
         return self.conn.get(key)
@@ -44,3 +58,10 @@ class RedisClient:
             raise
         finally:
             self.conn.close()
+
+if __name__ == "__main__":
+    logger = logging.getLogger(__name__)
+    settings = AppSettings()
+    client = RedisClient(logger=logger, settings=settings)
+
+    print(client.conn.ping())

@@ -11,8 +11,10 @@ from src.utils.hive_utils import HiveUtils
 
 class BootstrapInitializer:
     def __init__(self, logger: Logger, settings: AppSettings, env: StreamExecutionEnvironment):
+        
         self.logger = logger
         self.settings = settings
+
         self.env = env
         self.t_env = StreamTableEnvironment.create(env)
 
@@ -58,7 +60,7 @@ class BootstrapInitializer:
                         latitude          DOUBLE,
                         longitude         DOUBLE,
                         status            STRING NOT NULL,
-                        event_timestamp   TIMESTAMP(3) NOT NULL
+                        event_timestamp   STRING
                     ) WITH (
                         'connector' = 'kafka',
                         'topic' = '{config.topic}',

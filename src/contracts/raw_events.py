@@ -2,6 +2,8 @@ from decimal import Decimal
 
 from pydantic import BaseModel, Field
 
+from pyflink.common import Types, Row
+from pyflink.common.typeinfo import RowTypeInfo
 
 class Transaction(BaseModel):
     event_id: str
@@ -22,3 +24,36 @@ class Transaction(BaseModel):
     longitude: float
     status: str
     event_timestamp: str
+
+    @classmethod
+    def row_type_info(cls) -> RowTypeInfo:
+        field_names = [name for name, field in cls.model_fields.items()]
+        field_types = [
+            Types.STRING(),
+            Types.STRING(),
+            Types.STRING(),
+            Types.BIG_DEC(),
+            Types.STRING(),
+            Types.STRING(),
+            Types.STRING(),
+            Types.STRING(),
+            Types.STRING(),
+            Types.STRING(),
+            Types.STRING(),
+            Types.STRING(),
+            Types.STRING(),
+            Types.STRING(),
+            Types.DOUBLE(),
+            Types.DOUBLE(),
+            Types.STRING(),
+            Types.STRING(),
+            Types.STRING()
+        ]
+
+        return Types.ROW_NAMED(
+            field_names,
+            field_types
+        )
+
+    def to_row(self):
+        return Row(*self.model_dump().values())

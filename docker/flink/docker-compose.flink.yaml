@@ -4,7 +4,6 @@ services:
   #     context: .
   #     dockerfile: dockerfile.base.flink
   #   container_name: flink-client
-  #   hostname: flink-client
   #   env_file:
   #     - ${PROJECT_DIR}/.env
   #   environment:
@@ -27,27 +26,37 @@ services:
   #   networks:
   #     - hadoop_net
 
-  redis-api-cache:
+  redis:
     image: redis:7.2-bookworm
-    container_name: flink-client
-    hostname: flink-client
-    restart: always
+    container_name: redis
+    restart: unless-stopped
     env_file:
       - ${PROJECT_DIR}/.env
+    environment:
+      REDIS_USER: ${REDIS__USERNAME}
+      REDIS_PASSWORD: ${REDIS__PASSWORD}
+      REDIS_ADMIN_PASSWORD: ${REDIS_ADMIN_PASSWORD}
     volumes:
-      - redis-cache-data:/data
+      - redis-data:/data
+    ports:
+      - "6379:6379"
+    command:
+      - sh
+      - -c
+      - |
+        printf "user default off\nuser admin on >%s ~* &* +@all\nuser %s on >%s ~* &* +@all -@admin -@dangerous\n" \
+          "$$REDIS_ADMIN_PASSWORD" "$$REDIS_USER" "$$REDIS_PASSWORD" > /tmp/users.acl
+        exec redis-server --aclfile /tmp/users.acl
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep PONG"]
+      test: ["CMD-SHELL", "redis-cli --no-auth-warning --user $$REDIS_USER --pass $$REDIS_PASSWORD ping | grep -q PONG"]
       interval: 10s
       timeout: 3s
       retries: 5
-    ports:
-      - "6379:6379"
     networks:
       - hadoop_net
 
 volumes:
-  redis-cache-data:
+  redis-data:
     driver: local
 
 networks:
