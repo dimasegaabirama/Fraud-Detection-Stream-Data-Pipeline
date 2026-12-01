@@ -11,32 +11,74 @@ from copy import deepcopy
 
 
 class RedisClient:
+
+    _instance = None
     _pool = None
+    _client = None
 
-    def __init__(self, logger: Logger, settings: AppSettings):
-        self.logger = logger or logging.getLogger(__name__)
-        self.settings = settings.redis
+    _logger = None
 
-        if not RedisClient._pool:
-            RedisClient._pool = self._create_connection_pool()
+    def __new__(cls, logger: Logger, settings: AppSettings):
 
-        self.conn = redis.Redis(connection_pool=self._pool)
+        if cls._logger is None:
+            cls._logger = logger
 
-    def _create_connection_pool(self):
-        settings = self.settings
-        configs = self.settings.configs.model_dump()
+        if cls._instance is None:
+            cls._logger.info("Creating RedisClient instance...")
+            cls._instance = super().__new__(cls)
 
-        return ConnectionPool(
-            host=settings.host, 
-            port=settings.port, 
-            db=settings.db,
-            username=settings.username,
-            password=settings.password.get_secret_value() if settings.password else None,
-            **configs
+        if cls._pool is None:
+            cls._logger.info("Establishing Redis connection pool...")
+
+            cls._pool = ConnectionPool(
+                host=settings.redis.host, 
+                port=settings.redis.port, 
+                db=settings.redis.db,
+                username=settings.redis.username,
+                password=settings.redis.password.get_secret_value() if settings.redis.password else None,
+                **settings.redis.configs.model_dump()
+            )
+
+        if cls._client is None:
+            cls._logger.info("Creating Redis client...")
+            cls._client = redis.Redis(connection_pool=cls._pool)
+
+        return cls._instance
+
+    @classmethod
+    def set_connection_pool(cls, pool: ConnectionPool):
+        if cls._pool is not None:
+            cls._pool.disconnect()
+
+        cls._pool = pool
+        cls._client = redis.Redis(
+            connection_pool=pool
         )
+        cls._logger.info("Redis connection pool has been set.")
+
+    @classmethod
+    def get_connection(cls) -> redis.Redis:
+        if cls._client is None:
+            raise Exception("Redis connection is not established.")
+        return cls._client
+
+    @classmethod
+    def close_connection(cls):
+        cls._logger.info("Closing Redis connection...")
+
+        if cls._client is not None:
+            cls._client.close()
+        if cls._pool is not None:
+            cls._pool.disconnect()
+
+        cls._client = None
+        cls._pool = None
+        cls._instance = None
+
+        cls._logger.info("Redis connection closed.")
 
     def get_data(self, key) -> Any | None:
-        return self.conn.get(key)
+        return self.get_connection().get(key)
 
     def set_data(
         self,
@@ -48,20 +90,20 @@ class RedisClient:
         xx: bool = False,
         keepttl: bool = False,
     ) -> Any | None:
-        return self.conn.set(key, value, ex=ex, px=px, nx=nx, xx=xx, keepttl=keepttl)
+        return self.get_connection().set(key, value, ex=ex, px=px, nx=nx, xx=xx, keepttl=keepttl)
 
     @contextmanager
     def redis_session(self):
         try:
-            yield self.conn
+            yield self.get_connection()
         except Exception:
             raise
         finally:
-            self.conn.close()
+            self.close_connection()
 
 if __name__ == "__main__":
     logger = logging.getLogger(__name__)
     settings = AppSettings()
     client = RedisClient(logger=logger, settings=settings)
 
-    print(client.conn.ping())
+    print(client.get_connection().ping())

@@ -13,6 +13,7 @@ dependencies = [
     "typing-extensions>=4.16",
     "pendulum>=3.3.0",
     "pyflink>=1.0",
+    "psycopg2-binary>=2.9.13",
 ]
 
 [dependency-groups]

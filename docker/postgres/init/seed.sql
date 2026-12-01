@@ -1,37 +1,49 @@
+INSERT INTO threshold_group (threshold_code, name, description) VALUES
+ ('THR001', 'AMOUNT',   'Transaction amount (USD)'),
+ ('THR002', 'DEVICE',   'Devices per user / users per device'),
+ ('THR003', 'IP',       'Distinct IP addresses per user'),
+ ('THR004', 'SPEED',    'Impossible travel (km/h)'),
+ ('THR005', 'VELOCITY', 'Transaction count per time window');
 
-INSERT INTO transaction_events (
-    event_id, transaction_id, user_id, amount, currency, segment,
-    transaction_type, direction, sender_account, receiver_account, merchant_id,
-    ip_address, device_id, device_type, latitude, longitude, status, event_timestamp
-) VALUES
--- Aktivitas normal (Jakarta)
-('evt-0001', 'txn-1001', 'usr-001',    150000.00, 'IDR', 'retail',     'transfer',   'out', 'ACC-1001-0001', 'ACC-2002-0042', NULL,           '103.28.12.45',  'dev-a1', 'android', '-6.2088',  '106.8456', 'success',  '2026-11-20T02:15:10Z'),
-('evt-0002', 'txn-1002', 'usr-001',     45000.00, 'IDR', 'retail',     'payment',    'out', 'ACC-1001-0001', NULL,            'mch-warung01', '103.28.12.45',  'dev-a1', 'android', '-6.2090',  '106.8460', 'success',  '2026-11-20T05:40:22Z'),
-('evt-0003', 'txn-1003', 'usr-001',   2500000.00, 'IDR', 'retail',     'top_up',     'in',  NULL,            'ACC-1001-0001', NULL,           '103.28.12.45',  'dev-a1', 'android', '-6.2088',  '106.8456', 'success',  '2026-11-21T01:00:00Z'),
-('evt-0004', 'txn-1004', 'usr-002',    500000.00, 'IDR', 'retail',     'withdrawal', 'out', 'ACC-1002-0007', NULL,            NULL,           '114.122.5.9',   'dev-b1', 'ios',     '-6.1751',  '106.8650', 'success',  '2026-11-21T08:30:45Z'),
-('evt-0005', 'txn-1005', 'usr-002',     89900.00, 'IDR', 'retail',     'payment',    'out', 'ACC-1002-0007', NULL,            'mch-tokoku',   '114.122.5.9',   'dev-b1', 'ios',     '-6.1751',  '106.8650', 'success',  '2026-11-21T10:05:00Z'),
+INSERT INTO rule_type (rule_type, description) VALUES
+ ('SINGLE',  'Single transaction'),
+ ('ROLLING', 'Accumulated within lookback window'),
+ ('STD',     'Standard'),
+ ('SHARED',  'Reverse view: one device used by many users'),
+ ('STRICT',  'Stricter variant');
 
--- Segment individual
-('evt-0006', 'txn-1006', 'usr-003',     12500.00, 'USD', 'individual', 'transfer',   'out', 'ACC-3003-0100', 'ACC-9009-0500', NULL,           '202.58.100.21', 'dev-c1', 'web',     '1.3521',   '103.8198', 'success',  '2026-11-22T03:12:00Z'),
-('evt-0007', 'txn-1007', 'usr-003',      3200.50, 'USD', 'individual', 'payment',    'out', 'ACC-3003-0100', NULL,            'mch-luxhotel', '202.58.100.21', 'dev-c1', 'web',     '1.3521',   '103.8198', 'success',  '2026-11-22T03:45:30Z'),
-('evt-0008', 'txn-1008', 'usr-004',     75000.00, 'EUR', 'individual', 'top_up',     'in',  NULL,            'ACC-4004-0222', NULL,           '81.2.69.142',   'dev-d1', 'ios',     '51.5074',  '-0.1278',  'success',  '2026-11-22T09:00:00Z'),
+INSERT INTO threshold_set
+ (threshold_code, rule_type, lookback_ms, bucket_ms,
+  low_value, low_score, medium_value, medium_score, high_value, high_score) VALUES
+ ('THR001', 'SINGLE',  86400000, 60000,   300, 10,  1500, 30,  6000, 50),
+ ('THR001', 'ROLLING', 86400000, 60000,   600, 10,  3000, 30, 12500, 50),
+ ('THR002', 'STD',     3600000,  60000,     2, 10,     3, 30,     5, 50),
+ ('THR002', 'SHARED',  86400000, 300000,    3, 15,     5, 35,    10, 60),
+ ('THR003', 'STD',     600000,   30000,     3, 10,     5, 30,     8, 50),
+ ('THR004', 'STD',     NULL,     NULL,    250, 10,   500, 30,   900, 50),
+ ('THR005', 'STD',     60000,    5000,      4, 10,     8, 30,    15, 50),
+ ('THR005', 'STRICT',  60000,    5000,      3, 20,     5, 45,     8, 70);
 
--- Segment business
-('evt-0009', 'txn-1009', 'usr-005',    250000.00, 'USD', 'business',   'transfer',   'out', 'ACC-5005-0900', 'ACC-8008-0111', NULL,           '66.249.64.10',  'dev-e1', 'web',     '40.7128',  '-74.0060', 'success',  '2026-11-23T14:20:00Z'),
-('evt-0010', 'txn-1010', 'usr-005',    980000.00, 'USD', 'business',   'transfer',   'out', 'ACC-5005-0900', 'ACC-8008-0112', NULL,           '66.249.64.10',  'dev-e1', 'web',     '40.7128',  '-74.0060', 'reserved', '2026-11-23T14:25:00Z'),
-('evt-0011', 'txn-1011', 'usr-006',      1800.00, 'GBP', 'business',   'payment',    'out', 'ACC-6006-0333', NULL,            'mch-officeco', '51.140.22.8',   'dev-f1', 'web',     '51.5074',  '-0.1278',  'success',  '2026-11-23T11:10:00Z'),
-('evt-0012', 'txn-1012', 'usr-006',      1800.00, 'GBP', 'business',   'refund',     'in',  NULL,            'ACC-6006-0333', 'mch-officeco', '51.140.22.8',   'dev-f1', 'web',     '51.5074',  '-0.1278',  'success',  '2026-11-24T09:30:00Z'),
+INSERT INTO factor_set (factor_code, name, factors) VALUES
+ ('FAC001', 'AMOUNT_FACTOR',   '{"direction":{"in":1.2},"segment":{"business":3.0,"premium":2.0},"transaction_type":{"refund":0.8,"cashout":0.8,"withdrawal":0.8}}'),
+ ('FAC002', 'DEVICE_FACTOR',   '{"direction":{"in":1.2},"segment":{"business":1.5},"transaction_type":{"refund":0.8,"cashout":0.8,"withdrawal":0.8}}'),
+ ('FAC003', 'IP_FACTOR',       '{"segment":{"business":1.5},"transaction_type":{"cashout":0.8,"withdrawal":0.8,"transfer":0.9,"refund":1.1,"top_up":1.1}}'),
+ ('FAC004', 'SPEED_FACTOR',    '{"segment":{"business":1.2,"retail":1.1}}'),
+ ('FAC005', 'VELOCITY_FACTOR', '{"direction":{"out":0.9},"segment":{"business":1.5},"transaction_type":{"cashout":0.8,"withdrawal":0.8,"transfer":0.9,"payment":1.2,"top_up":1.2}}');
 
--- Pola mencurigakan 1: velocity / transfer kecil berturut-turut (usr-007, device sama)
-('evt-0013', 'txn-1013', 'usr-007',      9990.00, 'USD', 'retail',     'transfer',   'out', 'ACC-7007-0001', 'ACC-9999-0001', NULL,           '185.220.101.5', 'dev-x1', 'android', '55.7558',  '37.6173',  'success',  '2026-11-24T22:01:00Z'),
-('evt-0014', 'txn-1014', 'usr-007',      9990.00, 'USD', 'retail',     'transfer',   'out', 'ACC-7007-0001', 'ACC-9999-0002', NULL,           '185.220.101.5', 'dev-x1', 'android', '55.7558',  '37.6173',  'success',  '2026-11-24T22:03:00Z'),
-('evt-0015', 'txn-1015', 'usr-007',      9990.00, 'USD', 'retail',     'transfer',   'out', 'ACC-7007-0001', 'ACC-9999-0003', NULL,           '185.220.101.5', 'dev-x1', 'android', '55.7558',  '37.6173',  'success',  '2026-11-24T22:05:00Z'),
-('evt-0016', 'txn-1016', 'usr-007',      9990.00, 'USD', 'retail',     'transfer',   'out', 'ACC-7007-0001', 'ACC-9999-0004', NULL,           '185.220.101.5', 'dev-x1', 'android', '55.7558',  '37.6173',  'failed',   '2026-11-24T22:07:00Z'),
+INSERT INTO rule_config
+ (rule_code, name, threshold_code, rule_type, factor_code, metric, score_group) VALUES
+ ('RUL001', 'AMOUNT_SINGLE',   'THR001', 'SINGLE',  'FAC001', 'amount_usd',               'AMOUNT'),
+ ('RUL002', 'AMOUNT_ROLLING',  'THR001', 'ROLLING', 'FAC001', 'sum_amount_usd',           'AMOUNT'),
+ ('RUL003', 'DEVICE_STD',      'THR002', 'STD',     'FAC002', 'distinct_device_per_user', 'DEVICE'),
+ ('RUL004', 'DEVICE_SHARED',   'THR002', 'SHARED',  'FAC002', 'distinct_user_per_device', 'SHARED_DEVICE'),
+ ('RUL005', 'IP_STD',          'THR003', 'STD',     'FAC003', 'distinct_ip_per_user',     'IP'),
+ ('RUL006', 'SPEED_STD',       'THR004', 'STD',     'FAC004', 'speed_kmh',                'SPEED'),
+ ('RUL007', 'VELOCITY_STD',    'THR005', 'STD',     'FAC005', 'txn_count',                'VELOCITY'),
+ ('RUL008', 'VELOCITY_STRICT', 'THR005', 'STRICT',  'FAC005', 'txn_count',                'VELOCITY');
 
--- Pola mencurigakan 2: satu device dipakai beberapa user berbeda
-('evt-0017', 'txn-1017', 'usr-008',      2000.00, 'USD', 'retail',     'cashout',    'out', 'ACC-8008-0777', NULL,            NULL,           '45.13.22.90',   'dev-x1', 'android', '55.7558',  '37.6173',  'success',  '2026-11-24T23:15:00Z'),
-('evt-0018', 'txn-1018', 'usr-009',      1500.00, 'USD', 'retail',     'payment',    'out', 'ACC-9009-0888', NULL,            'mch-cryptox',  '45.13.22.90',   'dev-x1', 'android', '55.7558',  '37.6173',  'failed',   '2026-11-24T23:20:00Z'),
-
--- Pola mencurigakan 3: impossible travel (usr-001: Jakarta -> New York dalam 30 menit)
-('evt-0019', 'txn-1019', 'usr-001',    750000.00, 'IDR', 'retail',     'payment',    'out', 'ACC-1001-0001', NULL,            'mch-electro9', '198.51.100.77', 'dev-z9', 'web',     '40.7128',  '-74.0060', 'success',  '2026-11-25T01:00:00Z'),
-('evt-0020', 'txn-1020', 'usr-001',    300000.00, 'IDR', 'retail',     'transfer',   'out', 'ACC-1001-0001', 'ACC-2002-0042', NULL,           '103.28.12.45',  'dev-a1', 'android', '-6.2088',  '106.8456', 'success',  '2026-11-25T01:30:00Z');
+INSERT INTO action_set (action_code, action_name, min_score, severity, description) VALUES
+ ('ACT001', 'allow',      0, 1, 'Pass'),
+ ('ACT002', 'otp',       20, 2, 'Require additional verification'),
+ ('ACT003', 'review',    50, 3, 'Hold transaction for manual review'),
+ ('ACT004', 'blacklist', 80, 4, 'Block user/device');

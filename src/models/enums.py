@@ -44,7 +44,6 @@ class TransactionType(str, Enum):
 class FraudAction(str, Enum):
     ALLOW = "allow"
     OTP = "otp"
-    BLOCK = "block"
     BLACKLIST = "blacklist"
     REVIEW = "review"
 
