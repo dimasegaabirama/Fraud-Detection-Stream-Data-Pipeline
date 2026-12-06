@@ -68,11 +68,11 @@ class FraudAction(str, Enum):
 
 
 class RuleType(str, Enum):
-    SINGLE = "single"
-    ROLLING = "rolling"
-    STD = "std"
-    SHARED = "shared"
-    STRICT = "strict"
+    SINGLE="single"
+    ROLLING="rolling"
+    STD="std"
+    SHARED="shared"
+    STRICT="strict"
 
 
 class ThresholdLevelType(str, Enum):

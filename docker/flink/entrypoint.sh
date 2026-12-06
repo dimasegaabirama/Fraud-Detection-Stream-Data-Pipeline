@@ -1,8 +1,6 @@
 #!/bin/bash
 set -euo pipefail
 
-export HADOOP_CLASSPATH="$(hadoop classpath)"
-
 if [[ -z "${FLINK_HDFS_BASE:-}" ]]; then
   echo "[entrypoint] FLINK_HDFS_BASE is not set. Please set it to the desired HDFS base path."
   exit 1
