@@ -4,7 +4,7 @@ def main():
         ("evt_002", "txn_002"): "test2",
         "evt_003": "test3",
     }
-    print(testes.get(("evt_001")))
+    print(testes.get("evt_001"))
 
 
 if __name__ == "__main__":

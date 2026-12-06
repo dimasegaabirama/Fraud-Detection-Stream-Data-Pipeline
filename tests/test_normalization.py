@@ -1,7 +1,7 @@
 import pytest
 from pyflink.common import Row
-
 from src.application.transform.helpers.normalization import NormalizeTransaction
+
 from src.config.settings import AppSettings
 
 

@@ -56,7 +56,7 @@ x-kafka-template: &kafka-template
 
 
 services:
-  kafka-1:
+  kafka-broker-1:
     <<: *kafka-template
     container_name: kafka-1
     ports:
@@ -68,7 +68,7 @@ services:
         INTERNAL://kafka-1:19092,
         EXTERNAL://localhost:29092
 
-  kafka-2:
+  kafka-broker-2:
     <<: *kafka-template
     container_name: kafka-2
     ports:
@@ -80,7 +80,7 @@ services:
         INTERNAL://kafka-2:19092,
         EXTERNAL://localhost:39092
 
-  kafka-3:
+  kafka-broker-3:
     <<: *kafka-template
     container_name: kafka-3
     ports:
@@ -110,12 +110,15 @@ services:
         username="${KAFKA__USERNAME}"
         password="${KAFKA__PASSWORD}";
     depends_on:
-      kafka-1:
+      kafka-broker-1:
         condition: service_healthy
-      kafka-2:
+      kafka-broker-2:
         condition: service_healthy
-      kafka-3:
+      kafka-broker-3:
         condition: service_healthy
+
+    networks:
+      - hadoop_net
 
 networks:
   hadoop_net:

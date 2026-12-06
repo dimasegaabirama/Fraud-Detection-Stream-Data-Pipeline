@@ -1,21 +1,18 @@
 import json
 import logging
 from decimal import Decimal
-from logging import Logger
 from typing import Any
 
 import requests
 from requests.exceptions import HTTPError
 
-from src.common.names import API_EXCHANGE_RATE_NAME
 from src.common.keys import API_EXCHANGE_RATE_KEY
-
+from src.common.names import API_EXCHANGE_RATE_NAME
 from src.config.settings import AppSettings
 from src.integrations.redis import RedisClient
 
 
 class ExchangeAPI:
-
     def __init__(self, logger, settings, redis_client: RedisClient):
         self.logger = logger or logging.getLogger(__name__)
         self.settings = settings
@@ -62,19 +59,15 @@ class ExchangeAPI:
     def get_currency_rate(self, currency: str) -> Decimal:
         exchange_rate = self.get_rates().get(currency)
         if exchange_rate is None:
-            raise ValueError(
-                f"Currency rate from {self.base_currency} to {currency} not found"
-            )
+            raise ValueError(f"Currency rate from {self.base_currency} to {currency} not found")
         return exchange_rate
 
     def convert_to_base_currency(self, currency: str, value: Decimal) -> Decimal:
         rate = self.get_currency_rate(currency)
         return value / rate
-        
+
 
 if __name__ == "__main__":
     logger = logging.getLogger(__name__).setLevel("DEBUG")
     settings = AppSettings()
     exchange_api = ExchangeAPI(logger=logger, settings=settings)
-    
-

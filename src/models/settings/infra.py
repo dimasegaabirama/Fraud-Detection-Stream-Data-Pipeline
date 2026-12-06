@@ -1,6 +1,7 @@
-from typing import Any, Literal
-from pydantic import BaseModel, Field, SecretStr, PositiveInt, PositiveFloat
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import Literal
+
+from pydantic import BaseModel, Field, PositiveFloat, PositiveInt, SecretStr
+from pydantic_settings import BaseSettings
 
 
 class KafkaSettings(BaseSettings):
@@ -19,7 +20,9 @@ class PostgresSettings(BaseModel):
 
     @property
     def url(self) -> SecretStr:
-        return SecretStr(f"postgresql://{self.username}:{self.password.get_secret_value()}@{self.hostname}:{self.port}/{self.database}")
+        return SecretStr(
+            f"postgresql://{self.username}:{self.password.get_secret_value()}@{self.hostname}:{self.port}/{self.database}"
+        )
 
 
 class HiveSettings(BaseModel):
@@ -58,6 +61,7 @@ class RedisConfig(BaseModel):
     decode_responses: bool = True
     health_check_interval: int = Field(30, ge=0)
     protocol: Literal[2, 3] = 3
+
 
 class RedisSettings(BaseModel):
     host: str

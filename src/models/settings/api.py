@@ -1,5 +1,6 @@
 from pydantic import BaseModel, Field
 
+
 class ApiConfig(BaseModel):
     version: str
     refresh_ms: int
@@ -11,5 +12,6 @@ class ApiConfig(BaseModel):
     def full_urls(self) -> list[str]:
         path = self.path.format(version=self.version, currency=self.base_currency)
         return [f"{url}{path}" for url in self.urls]
+
 
 ApiSettings = dict[str, ApiConfig]

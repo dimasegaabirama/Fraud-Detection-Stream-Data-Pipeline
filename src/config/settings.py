@@ -8,8 +8,9 @@ from pydantic_settings import (
     YamlConfigSettingsSource,
 )
 
+from src.models.endpoint import KafkaEndpoint
 from src.models.settings import *
-from src.models.endpoint import KafkaEndpoint, HiveEndpoint
+
 
 class AppSettings(BaseSettings):
     kafka: KafkaSettings
@@ -49,7 +50,6 @@ class AppSettings(BaseSettings):
             file_secret_settings,
         )
 
-
     @model_validator(mode="after")
     def set_default_sources_and_sinks(self):
         sources = list(self.sources.items())
@@ -71,5 +71,4 @@ class AppSettings(BaseSettings):
 
 if __name__ == "__main__":
     settings = AppSettings()
-    print(settings.redis)
-
+    print(settings.rules)

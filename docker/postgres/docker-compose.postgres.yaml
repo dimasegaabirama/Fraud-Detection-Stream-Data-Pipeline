@@ -7,7 +7,7 @@ services:
     env_file:
       - ${PROJECT_DIR}/.env
     environment:
-      POSTGRES_USER: ${RULES__DB__HOSTNAME}
+      POSTGRES_USER: ${RULES__DB__USERNAME}
       POSTGRES_PASSWORD: ${RULES__DB__PASSWORD}
       POSTGRES_DB: ${RULES__DB__DATABASE}
     volumes:

@@ -5,6 +5,7 @@ class ThresholdScore(BaseModel):
     value: float = 0.0
     score: int = 0
 
+
 class ThresholdLevelScore(BaseModel):
     low: ThresholdScore
     medium: ThresholdScore

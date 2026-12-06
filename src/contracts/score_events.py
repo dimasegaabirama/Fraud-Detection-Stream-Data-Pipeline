@@ -1,12 +1,10 @@
-from typing import Any, Annotated
-from pydantic import BaseModel, Field, model_validator
-from src.common.format import TIMESTAMP_FORMAT
+from pydantic import BaseModel
+from pyflink.common import Row, Types
+from pyflink.common.typeinfo import RowTypeInfo
 
 from src.models.enums import FraudAction
 from src.models.rules import RuleResults
 
-from pyflink.common import Types, Row
-from pyflink.common.typeinfo import RowTypeInfo
 
 class ScoreResult(BaseModel):
     user_id: str
@@ -15,7 +13,7 @@ class ScoreResult(BaseModel):
     action: FraudAction
     event_timestamp: str
     detected_at: str
-    
+
     @classmethod
     def row_type_info(cls) -> RowTypeInfo:
         field_names = [name for name, field in cls.model_fields.items()]
@@ -28,13 +26,11 @@ class ScoreResult(BaseModel):
             Types.STRING(),
         ]
 
-        return Types.ROW_NAMED(
-            field_names,
-            field_types
-        )
+        return Types.ROW_NAMED(field_names, field_types)
 
     def to_row(self):
         return Row(*self.model_dump().values())
-    
+
+
 if __name__ == "__main__":
     pass

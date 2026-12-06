@@ -1,5 +1,6 @@
 from typing import Annotated, Literal
-from pydantic import BaseModel, SecretStr, Field, model_validator
+
+from pydantic import BaseModel, Field, SecretStr, model_validator
 
 
 class KafkaEndpoint(BaseModel):

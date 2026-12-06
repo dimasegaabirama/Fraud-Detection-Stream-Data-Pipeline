@@ -1,9 +1,9 @@
 from decimal import Decimal
 
 from pydantic import BaseModel, Field
-
-from pyflink.common import Types, Row
+from pyflink.common import Row, Types
 from pyflink.common.typeinfo import RowTypeInfo
+
 
 class Transaction(BaseModel):
     event_id: str
@@ -47,13 +47,10 @@ class Transaction(BaseModel):
             Types.DOUBLE(),
             Types.STRING(),
             Types.STRING(),
-            Types.STRING()
+            Types.STRING(),
         ]
 
-        return Types.ROW_NAMED(
-            field_names,
-            field_types
-        )
+        return Types.ROW_NAMED(field_names, field_types)
 
     def to_row(self):
         return Row(*self.model_dump().values())

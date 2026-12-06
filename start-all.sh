@@ -26,6 +26,7 @@ start_compose_stack() {
 
     echo "Starting $name..."
     docker compose \
+        -p $name \
         --project-directory "$PROJECT_DIR" \
         --file "$PROJECT_DIR/$compose_file" \
         --env-file "$PROJECT_DIR/.env" \
@@ -34,10 +35,10 @@ start_compose_stack() {
     sleep 5
 }
 
-start_compose_stack "Hadoop" "docker/hadoop/docker-compose.hadoop.yaml"
-start_compose_stack "Hive" "docker/hive/docker-compose.hive.yaml"
-start_compose_stack "Kafka" "docker/kafka/docker-compose.kafka.yaml"
-start_compose_stack "PostgreSQL" "docker/postgres/docker-compose.postgres.yaml"
-start_compose_stack "Flink" "docker/flink/docker-compose.flink.yaml"
+start_compose_stack "hadoop" "docker/hadoop/docker-compose.hadoop.yaml"
+start_compose_stack "hive" "docker/hive/docker-compose.hive.yaml"
+start_compose_stack "kafka" "docker/kafka/docker-compose.kafka.yaml"
+start_compose_stack "postgresql" "docker/postgres/docker-compose.postgres.yaml"
+start_compose_stack "flink" "docker/flink/docker-compose.flink.yaml"
 
 echo "All Docker Compose stacks started successfully."

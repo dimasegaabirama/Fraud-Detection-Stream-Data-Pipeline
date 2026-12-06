@@ -41,13 +41,6 @@ class TransactionType(str, Enum):
     REFUND = "refund"
 
 
-class FraudAction(str, Enum):
-    ALLOW = "allow"
-    OTP = "otp"
-    BLACKLIST = "blacklist"
-    REVIEW = "review"
-
-
 class DeviceType(str, Enum):
     IOS = "ios"
     ANDROID = "android"
@@ -65,6 +58,21 @@ class FraudType(str, Enum):
     IP_ADDRESS = "ip_address"
     SPEED = "speed"
     VELOCITY = "velocity"
+
+
+class FraudAction(str, Enum):
+    ALLOW = "allow"
+    OTP = "otp"
+    BLACKLIST = "blacklist"
+    REVIEW = "review"
+
+
+class RuleType(str, Enum):
+    SINGLE = "single"
+    ROLLING = "rolling"
+    STD = "std"
+    SHARED = "shared"
+    STRICT = "strict"
 
 
 class ThresholdLevelType(str, Enum):

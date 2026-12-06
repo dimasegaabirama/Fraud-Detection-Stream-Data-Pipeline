@@ -34,7 +34,7 @@ services:
       SERVICE_NAME: 'hiveserver2'
     ports:
       - '10000:10000'
-      - '10002:10002'
+      # - '10002:10002'
     volumes:
       - warehouse:/opt/hive/data/warehouse
       - scratch:/opt/hive/scratch

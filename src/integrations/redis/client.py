@@ -1,17 +1,14 @@
 import logging
-from logging import Logger
 from contextlib import contextmanager
+from logging import Logger
 from typing import Any
 
 import redis
 from redis.connection import ConnectionPool
-
 from src.config.settings import AppSettings
-from copy import deepcopy
 
 
 class RedisClient:
-
     _instance = None
     _pool = None
     _client = None
@@ -31,12 +28,14 @@ class RedisClient:
             cls._logger.info("Establishing Redis connection pool...")
 
             cls._pool = ConnectionPool(
-                host=settings.redis.host, 
-                port=settings.redis.port, 
+                host=settings.redis.host,
+                port=settings.redis.port,
                 db=settings.redis.db,
                 username=settings.redis.username,
-                password=settings.redis.password.get_secret_value() if settings.redis.password else None,
-                **settings.redis.configs.model_dump()
+                password=settings.redis.password.get_secret_value()
+                if settings.redis.password
+                else None,
+                **settings.redis.configs.model_dump(),
             )
 
         if cls._client is None:
@@ -51,9 +50,7 @@ class RedisClient:
             cls._pool.disconnect()
 
         cls._pool = pool
-        cls._client = redis.Redis(
-            connection_pool=pool
-        )
+        cls._client = redis.Redis(connection_pool=pool)
         cls._logger.info("Redis connection pool has been set.")
 
     @classmethod
@@ -78,7 +75,12 @@ class RedisClient:
         cls._logger.info("Redis connection closed.")
 
     def get_data(self, key) -> Any | None:
-        return self.get_connection().get(key)
+        try:
+            pipe = self.get_connection().pipeline()
+            pipe.get(key)
+            return pipe.execute()
+        except Exception as e:
+            raise RuntimeError("Error to get redis data") from e
 
     def set_data(
         self,
@@ -90,7 +92,12 @@ class RedisClient:
         xx: bool = False,
         keepttl: bool = False,
     ) -> Any | None:
-        return self.get_connection().set(key, value, ex=ex, px=px, nx=nx, xx=xx, keepttl=keepttl)
+        try:
+            pipe = self.get_connection().pipeline()
+            pipe.set(name=key, value=value, ex=ex, px=px, nx=nx, xx=xx, keepttl=keepttl)
+            return pipe.execute()
+        except Exception as e:
+            raise RuntimeError("Error to set redis data") from e
 
     @contextmanager
     def redis_session(self):
@@ -100,6 +107,7 @@ class RedisClient:
             raise
         finally:
             self.close_connection()
+
 
 if __name__ == "__main__":
     logger = logging.getLogger(__name__)

@@ -86,12 +86,15 @@ api:
 # === RULES CONFIG ===
 rules:
   db:
-    port: 5432
+    hostname: localhost
+    port: 5433
     database: fraud_rules
     schema: public
-    slot_name: fraud_rules_slot
-    publication: fraud_rules_pub
-    tables: [rule_config, rule_threshold, rule_factor, rule_policy]
+    tablenames_and_slotname: 
+      threshold_group_cdc : flink_threshold_group
+      rule_type_cdc : 
+      threshold_set_cdc
+      factor_set_cdc
 
   version: latest
   # version_override:
