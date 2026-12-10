@@ -1,37 +1,3 @@
-# === ARCHITECTURE CONFIG ===
-
-kafka:
-  version: "4.2.2"
-  bootstrap_servers: "broker_1:19092,broker_2:19092,broker_3:19092"
-
-hadoop:
-  version: "3.3.4"
-  hostname: "namenode"
-  port: "8020"
-  conf_dir: "/etc/hadoop/conf"
-
-hive:
-  version: "3.1.3"
-  hostname: "hive-server2"
-  metastore_port: "9083"
-  server_port: "10000"
-  conf_dir: "/opt/hive/conf"
-  warehouse_dir: "/opt/hive/warehouse"
-
-redis:
-  host: localhost
-  port: "6379"
-  db: "0"
-  configs:
-    max_connections: 4
-    socket_timeout: 0.1           # seconds, keep it small: this is on the realtime path
-    socket_connect_timeout: 0.5   # seconds
-    socket_keepalive: true
-    decode_responses: true
-    health_check_interval: 30
-    protocol: 2
-
-
 # === PIPELINE CONFIG ===
 
 job:
@@ -50,26 +16,7 @@ job:
     max_lookback_ms: 360000
     bucket_ms: 120000
     dedup_ttl_ms: 360000
-
-sources:
-  transactions:
-    type: "kafka"
-    topic: "transactions"
-    bootstrap_servers: "broker_1:19092,broker_2:19092,broker_3:19092"
-
-sinks:
-  fact_fraud_evaluations:
-    type: "hive"
-    catalog: "security_risk"
-    database: "fraud_analytics"
-    table: "fact_fraud_evaluations"
-    partitioned_by: ["year", "month", "day"]
-
-  fraud_detection_results:
-    type: "kafka"
-    bootstrap_servers: "broker_1:19092,broker_2:19092,broker_3:19092"
-    topic: "fraud_detection_results"
-
+    
 
 # === API CONFIG ===
 api:

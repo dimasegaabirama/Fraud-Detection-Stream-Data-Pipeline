@@ -34,12 +34,12 @@ x-kafka-template: &kafka-template
 
     KAFKA_LISTENER_NAME_INTERNAL_PLAIN_SASL_JAAS_CONFIG: >
       org.apache.kafka.common.security.plain.PlainLoginModule required
-      username="${KAFKA__USERNAME}"
-      password="${KAFKA__PASSWORD}"
-      user_${KAFKA__USERNAME}="${KAFKA__PASSWORD}";
+      username="${KAFKA_USERNAME}"
+      password="${KAFKA_PASSWORD}"
+      user_${KAFKA_USERNAME}="${KAFKA_PASSWORD}";
     KAFKA_LISTENER_NAME_EXTERNAL_PLAIN_SASL_JAAS_CONFIG: >
       org.apache.kafka.common.security.plain.PlainLoginModule required
-      user_${KAFKA__USERNAME}="${KAFKA__PASSWORD}";
+      user_${KAFKA_USERNAME}="${KAFKA_PASSWORD}";
 
     # Hemat RAM
     KAFKA_HEAP_OPTS: "-Xms512m -Xmx512m"

@@ -1,26 +1,5 @@
 services:
-  hive-postgres:
-    image: postgres:16
-    container_name: hive-postgres
-    hostname: hive-postgres
-    restart: always
-    environment:
-      POSTGRES_DB: ${HIVE__POSTGRES_DB}
-      POSTGRES_USER: ${HIVE__POSTGRES_USER}
-      POSTGRES_PASSWORD: ${HIVE__POSTGRES_PASSWORD}
-    ports:
-      - '5432:5432'
-    volumes:
-      - hive_postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${HIVE__POSTGRES_USER} -d ${HIVE__POSTGRES_DB}"]
-      interval: 5s
-      timeout: 3s
-      retries: 30
-    networks:
-      - hadoop_net
-
-  hive-server2:
+  server2:
     build:
       context: .
       dockerfile: ${PROJECT_DIR}/docker/hive/dockerfile.base.hive
@@ -34,7 +13,6 @@ services:
       SERVICE_NAME: 'hiveserver2'
     ports:
       - '10000:10000'
-      # - '10002:10002'
     volumes:
       - warehouse:/opt/hive/data/warehouse
       - scratch:/opt/hive/scratch

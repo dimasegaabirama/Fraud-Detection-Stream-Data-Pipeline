@@ -1,15 +1,37 @@
+x-postgres-template: &postgres-template
+  image: postgres:16
+  restart: always
+  env_file:
+    - ${PROJECT_DIR}/.env
+  networks:
+    - hadoop_net
+
+
 services:
-  postgres:
-    image: postgres:16
-    container_name: postgres
-    hostname: postgres
-    restart: always
-    env_file:
-      - ${PROJECT_DIR}/.env
+  hive-backend:
+    container_name: hive-backend
+    hostname: hive-backend
     environment:
-      POSTGRES_USER: ${RULES__DB__USERNAME}
-      POSTGRES_PASSWORD: ${RULES__DB__PASSWORD}
-      POSTGRES_DB: ${RULES__DB__DATABASE}
+      POSTGRES_DB: ${HIVE_BACKEND_DB}
+      POSTGRES_USER: ${HIVE_BACKEND_USERNAME}
+      POSTGRES_PASSWORD: ${HIVE_BACKEND_PASSWORD}
+    ports:
+      - '5432:5432'
+    volumes:
+      - hive_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${HIVE_BACKEND_USERNAME} -d ${HIVE_BACKEND_PASSWORD}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  rules-cdc:
+    container_name: rules-cdc
+    hostname: rules-cdc
+    environment:
+      POSTGRES_DB: ${RULES_DB}
+      POSTGRES_USER: ${RULES_USERNAME}
+      POSTGRES_PASSWORD: ${RULES_PASSWORD}
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ${PROJECT_DIR}/docker/postgres/init:/docker-entrypoint-initdb.d:ro

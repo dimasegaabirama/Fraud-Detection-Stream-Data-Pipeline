@@ -21,6 +21,7 @@ services:
   jobmanager:
     <<: *flink-template
     container_name: jobmanager
+    hostname: jobmanager
     command: ["jobmanager"]
     ports:
       - "8081:8081"
@@ -33,6 +34,7 @@ services:
   taskmanager-01:
     <<: *flink-template
     container_name: taskmanager_01
+    hostname: taskmanager01
     command: ["taskmanager"]
     depends_on:
       jobmanager:
@@ -40,7 +42,8 @@ services:
 
   taskmanager-02:
     <<: *flink-template
-    container_name: taskmanager
+    container_name: taskmanager_02
+    hostname: taskmanager02
     command: ["taskmanager"]
     depends_on:
       jobmanager:
@@ -53,8 +56,8 @@ services:
     env_file:
       - ${PROJECT_DIR}/.env
     environment:
-      REDIS_USER: ${REDIS__USERNAME}
-      REDIS_PASSWORD: ${REDIS__PASSWORD}
+      REDIS_USER: ${REDIS_USERNAME}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
       REDIS_ADMIN_PASSWORD: ${REDIS_ADMIN_PASSWORD}
     volumes:
       - redis-data:/data

@@ -36,9 +36,9 @@ start_compose_stack() {
 }
 
 start_compose_stack "hadoop" "docker/hadoop/docker-compose.hadoop.yaml"
-start_compose_stack "hive" "docker/hive/docker-compose.hive.yaml"
 start_compose_stack "kafka" "docker/kafka/docker-compose.kafka.yaml"
 start_compose_stack "postgresql" "docker/postgres/docker-compose.postgres.yaml"
+start_compose_stack "hive" "docker/hive/docker-compose.hive.yaml"
 start_compose_stack "flink" "docker/flink/docker-compose.flink.yaml"
 
 echo "All Docker Compose stacks started successfully."
