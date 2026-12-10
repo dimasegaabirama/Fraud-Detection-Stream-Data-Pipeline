@@ -10,6 +10,30 @@ x-datanode-base: &datanode-base
       condition: service_healthy
 
 services:
+
+  hadoop-init:
+    image: bde2020/hadoop-namenode:2.0.0-hadoop3.2.1-java8
+    container_name: hadoop-init
+    hostname: hadoop-init
+    command: ["/entrypoint.sh"]
+    env_file:
+      - ${PROJECT_DIR}/.env    
+    volumes:
+      - ${PROJECT_DIR}/docker/hadoop/entrypoint.sh:/entrypoint.sh
+      - ${PROJECT_DIR}/config/core-site.xml:/etc/hadoop/core-site.xml
+      - ${PROJECT_DIR}/config/hdfs-site.xml:/etc/hadoop/hdfs-site.xml
+      - ${PROJECT_DIR}/config/mapred-site.xml:/etc/hadoop/mapred-site.xml
+      - ${PROJECT_DIR}/config/yarn-site.xml:/etc/hadoop/yarn-site.xml
+    depends_on:
+      namenode:
+        condition: service_healthy
+      datanode-1:
+        condition: service_healthy
+      datanode-2:
+        condition: service_healthy
+    networks:
+      - hadoop_net
+
   namenode:
     image: bde2020/hadoop-namenode:2.0.0-hadoop3.2.1-java8
     container_name: namenode

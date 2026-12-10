@@ -8,7 +8,6 @@ fi
 
 upload_to_hdfs() {
   echo "[entrypoint] Preparing HDFS folders: ${FLINK_HDFS_BASE}"
-  hdfs dfs -mkdir -p "${FLINK_HDFS_BASE}/lib" "${FLINK_HDFS_BASE}/plugins" "${FLINK_HDFS_BASE}/jars" "${FLINK_HDFS_BASE}/checkpoints" "${FLINK_HDFS_BASE}/savepoints"
 
   hdfs dfs -put -f /opt/flink/lib/*     "${FLINK_HDFS_BASE}/lib/"
   hdfs dfs -put -f /opt/flink/plugins/* "${FLINK_HDFS_BASE}/plugins/"
