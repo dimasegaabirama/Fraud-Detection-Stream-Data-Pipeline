@@ -1,4 +1,7 @@
+from enum import Enum
 from pathlib import Path
+import logging
+from logging import Logger
 
 from pydantic import model_validator
 from pydantic_settings import (
@@ -8,67 +11,60 @@ from pydantic_settings import (
     YamlConfigSettingsSource,
 )
 
-from src.models.endpoint import KafkaEndpoint
-from src.models.settings import *
+from src.models.settings import ApiSettings, InfraSettings, EndpointSettings, RuleSettings
+from .enums import ConfigType
 
 
-class AppSettings(BaseSettings):
-    kafka: KafkaSettings
-    hadoop: HadoopSettings
-    hive: HiveSettings
-    redis: RedisSettings
-    job: JobSettings
-    sources: SourceSettings
-    sinks: SinkSettings
-    api: ApiSettings
-    rules: RulesSettings
+ConfigSettings = ApiSettings | InfraSettings | EndpointSettings | RuleSettings
 
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
-        env_ignore_empty=True,
-        env_nested_delimiter="__",
-        extra="ignore",
-        yaml_file=Path(__file__).parent / "config.yaml",
-        yaml_file_encoding="utf-8",
-    )
+class AppSettings:
+
+    _config: dict[ConfigType, type[ConfigSettings]] = {}
+
+    _instance = None
+
+    def __new__(cls, logger: Logger):
+        if cls._instance is None:
+            logger.info("Initialize Settings instance...")
+            cls._instance = super().__new__(cls)
+
+            cls._config = {
+                ConfigType.INFRA: InfraSettings,
+                ConfigType.API: ApiSettings,
+                ConfigType.ENDPOINT: EndpointSettings,
+                ConfigType.RULE: RuleSettings,
+            }
+
+        return cls._instance
+
+    def __init__(self, logger: Logger):
+        self.logger = logger
 
     @classmethod
-    def settings_customise_sources(
+    def set_config(
         cls,
-        settings_cls: type[BaseSettings],
-        init_settings: PydanticBaseSettingsSource,
-        env_settings: PydanticBaseSettingsSource,
-        dotenv_settings: PydanticBaseSettingsSource,
-        file_secret_settings: PydanticBaseSettingsSource,
-    ) -> tuple[PydanticBaseSettingsSource, ...]:
-        return (
-            init_settings,
-            env_settings,
-            dotenv_settings,
-            YamlConfigSettingsSource(settings_cls),
-            file_secret_settings,
-        )
+        config_type: ConfigType,
+        config_settings: type[ConfigSettings]
+    ) -> None:
+        cls._config[config_type] = config_settings
 
-    @model_validator(mode="after")
-    def set_default_sources_and_sinks(self):
-        sources = list(self.sources.items())
-        sinks = list(self.sinks.items())
+    @classmethod
+    def get_config(
+        cls,
+        config_type: ConfigType
+    ) -> ConfigSettings:
 
-        merged_endpoints = sources + sinks
+        config_settings = cls._config.get(config_type)
 
-        for _, endpoint in merged_endpoints:
-            if isinstance(endpoint, KafkaEndpoint):
-                if endpoint.bootstrap_servers is None:
-                    endpoint.bootstrap_servers = self.kafka.bootstrap_servers
-                if endpoint.username is None:
-                    endpoint.username = self.kafka.username
-                if endpoint.password is None:
-                    endpoint.password = self.kafka.password
+        if config_settings is None:
+            raise ValueError(
+                f"Config type {config_type} doesn't exist"
+            )
 
-        return self
+        return config_settings()
 
 
 if __name__ == "__main__":
-    settings = AppSettings()
-    print(settings.rules)
+    logger = logging.getLogger(__name__)
+    settings = AppSettings(logger=logger)
+    print(settings.get_config(ConfigType.RULE))

@@ -6,23 +6,23 @@ from typing import Any
 import requests
 from requests.exceptions import HTTPError
 
-from src.common.keys import API_EXCHANGE_RATE_KEY
-from src.common.names import API_EXCHANGE_RATE_NAME
+from src.common.connections import RedisConnection
+
 from src.config.settings import AppSettings
 from src.integrations.redis import RedisClient
 
 
 class ExchangeAPI:
-    def __init__(self, logger, settings, redis_client: RedisClient):
+    def __init__(self, logger, settings: AppSettings, redis_client: RedisClient):
         self.logger = logger or logging.getLogger(__name__)
         self.settings = settings
         self.client = redis_client
 
-        self.api_settings = settings.api.get(API_EXCHANGE_RATE_NAME)
+        self.api_settings = settings
         if self.api_settings is None:
-            raise ValueError(f"API config for {API_EXCHANGE_RATE_NAME} is not found!")
+            raise ValueError(f"API config for {RedisConnection.CURRENCY_RATES} is not found!")
 
-        self.base_currency = self.api_settings.base_currency
+        self.base_currency = self.api_settings
 
     @staticmethod
     def _parse_currency_data(data: bytes | str, currency: str) -> dict[str, Any]:

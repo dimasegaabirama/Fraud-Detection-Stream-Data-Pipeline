@@ -25,9 +25,22 @@ services:
       timeout: 3s
       retries: 30
 
-  rules-cdc:
-    container_name: rules-cdc
-    hostname: rules-cdc
+  rules:
+    container_name: rules
+    hostname: rules
+    environment:
+      POSTGRES_DB: ${RULES_DB}
+      POSTGRES_USER: ${RULES_USERNAME}
+      POSTGRES_PASSWORD: ${RULES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ${PROJECT_DIR}/docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "5433:5432"
+
+  currency_rates:
+    container_name: rules
+    hostname: rules
     environment:
       POSTGRES_DB: ${RULES_DB}
       POSTGRES_USER: ${RULES_USERNAME}

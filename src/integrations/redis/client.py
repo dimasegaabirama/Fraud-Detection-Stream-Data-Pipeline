@@ -9,17 +9,13 @@ from src.config.settings import AppSettings
 
 
 class RedisClient:
+
     _instance = None
     _pool = None
     _client = None
 
-    _logger = None
-
     def __new__(cls, logger: Logger, settings: AppSettings):
-
-        if cls._logger is None:
-            cls._logger = logger
-
+        
         if cls._instance is None:
             cls._logger.info("Creating RedisClient instance...")
             cls._instance = super().__new__(cls)
