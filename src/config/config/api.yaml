@@ -1,0 +1,11 @@
+api:
+  exchange_rate:
+    version: v1
+    path: "/{version}/currencies/{base_currency}.min.json"
+    urls:
+      - "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest"
+      - "https://latest.currency-api.pages.dev"
+    configs:
+      refresh_ms: 30000
+      base_currency: usd
+  

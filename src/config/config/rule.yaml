@@ -1,0 +1,4 @@
+rule:
+  connection_name: rules
+  version: latest
+  # version_override: 

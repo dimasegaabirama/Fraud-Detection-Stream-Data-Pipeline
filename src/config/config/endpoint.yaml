@@ -1,0 +1,136 @@
+source:
+  transaction:
+    type: kafka
+    connection_name: transaction
+    mode: streaming
+    configs:
+      properties.group.id: trx-consumer-01
+      properties.heartbeat.interval.ms: 3000
+      properties.session.timeout.ms: 45000
+      # properties.max.poll.records: 500
+      # properties.fetch.min.bytes: 1024
+    topics:
+      - name: transaction
+        startup_mode: earliest-offset
+        configs:
+          key.format: raw
+          key.fields: event_id
+          value.format: json
+          value.fields-include: EXCEPT_KEY
+          value.json.ignore-parse-errors: true
+
+          properties.partitions: 3
+          properties.replication-factor: 3
+          properties.min.insync.replicas: 2
+          properties.cleanup.policy: delete
+          properties.retention.ms: 604800000
+          properties.retention.bytes: 10737418240
+
+
+  rules:
+    type: postgres
+    connection_name: rules
+    mode: cdc
+    configs:
+      decoding.plugin.name: pgoutput
+      heartbeat.interval.ms: 30s
+      scan.incremental.snapshot.enabled: true
+    tables:
+      - name: threshold_group
+        schema: public
+        configs:
+          slot.name: threshold_group_slot
+
+      - name: rule_type
+        schema: public
+        configs:
+          slot.name: rule_type_slot
+
+      - name: threshold_set
+        schema: public
+        configs:
+          slot.name: threshold_set_slot
+
+      - name: factor_set
+        schema: public
+        configs:
+          slot.name: factor_set_slot
+
+  rules:
+    type: postgres
+    connection_name: rules
+    mode: cdc
+    configs:
+      decoding.plugin.name: pgoutput
+      heartbeat.interval.ms: 30s
+      scan.incremental.snapshot.enabled: true
+    tables:
+      - name: threshold_group
+        schema: public
+        configs:
+          slot.name: threshold_group_slot
+
+      - name: rule_type
+        schema: public
+        configs:
+          slot.name: rule_type_slot
+
+      - name: threshold_set
+        schema: public
+        configs:
+          slot.name: threshold_set_slot
+
+      - name: factor_set
+        schema: public
+        configs:
+          slot.name: factor_set_slot
+
+
+sink:
+  fact_fraud:
+    type: hive
+    connection_name: fraud_detection
+    mode: append
+    configs:
+      auto-compaction: true
+      sink.rolling-policy.file-size: 128MB
+      sink.rolling-policy.rollover-interval: 60 min
+      sink.rolling-policy.check-interval: 1 min
+
+    tables:
+      - name: fact_fraud
+        configs:
+          sink.partition-commit.trigger: partition-time
+          sink.partition-commit.delay: 1d
+          sink.partition-commit.policy.kind: metastore,success-file
+          partition.time-extractor.timestamp-pattern: "$year-$month-$day $hour:00:00"
+          partition.time-extractor.timestamp-formatter: "yyyy-MM-dd HH:mm:ss"
+
+  fraud_alert:
+    type: kafka
+    connection_name: transaction
+    mode: streaming
+    configs:
+      properties.acks: all
+      properties.enable.idempotence: true
+      properties.max.in.flight.requests.per.connection: 5
+    topics:
+      - name: fraud_alert
+        startup_mode: earliest-offset
+        configs:
+          key.format: raw
+          key.fields: event_id
+          value.format: json
+          value.fields-include: EXCEPT_KEY
+
+          sink.delivery-guarantee: exacly-once
+          sink.transactional-id-prefix: "fraud-id-"
+
+          properties.partitions: 3
+          properties.replication-factor: 3
+          properties.min.insync.replicas: 2
+          properties.cleanup.policy: delete
+          properties.retention.ms: 604800000
+          properties.retention.bytes: 10737418240 
+
+

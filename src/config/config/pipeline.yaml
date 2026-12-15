@@ -1,0 +1,26 @@
+pipeline:
+  fraud_detection:
+    file_path: hdfs://namenode:9876/user/flink/jobs/fraud_detection
+    configs:
+      parallelism: 3
+      taskmanager.numberOfTaskSlots: 2
+      taskmanager.memory.process.size: 4g
+
+      execution.target: yarn-application
+      yarn.ship-files: hdfs://namenode:9876/user/flink/jobs/fraud_detection
+      yarn.application.name: my-flink-job
+      yarn.application.queue: default
+      yarn.application-attempts: 3
+      yarn.containers: 2
+      yarn.containers.vcores: 2
+      yarn.appmaster.vcores: 1
+
+      execution.checkpointing.interval: 60s
+      execution.checkpointing.mode: EXACTLY_ONCE
+      execution.checkpointing.dir: hdfs://namenode:9876/user/flink/checkpoint
+      execution.checkpointing.incremental: true
+      state.backend.type: rocksdb
+
+      restart-strategy.type: fixed-delay
+      restart-strategy.fixed-delay.attempts: 3
+      restart-strategy.fixed-delay.delay: 10s

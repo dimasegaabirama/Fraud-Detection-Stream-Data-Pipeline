@@ -1,0 +1,54 @@
+# === ARCHITECTURE CONFIG ===
+
+hadoop:
+  connections:
+    storage_a:
+      version: "3.3.4"
+      hostname: namenode
+      port: 8020
+
+kafka:
+  connections:
+    transaction:
+      version: "4.2.2"
+      bootstrap_servers: "broker_1:19092,broker_2:19092,broker_3:19092"
+      # username: extract from .env
+      # password:
+
+hive:
+  connections:
+    fraud_detection:
+      version: "3.1.3"
+      hostname: hive-server2
+      metastore_port: 9083
+      server_port: 10000
+      catalog: security_risk
+      database: fraud_analytics
+
+postgres:
+  connections:
+    hive_backend:
+      hostname: hive-backend
+      port: 5432
+      # username: extract from .env
+      # password:
+      # database:
+    rules:
+      hostname: rules
+      port: 5433
+      # username: extract from .env
+      # password:
+      # database:
+
+redis:
+  connections:
+    fraud_service:
+      hostname: fraud-service
+      port: 6379
+      database: 0
+      # username: extract from .env
+      # password:
+      
+    
+
+      
