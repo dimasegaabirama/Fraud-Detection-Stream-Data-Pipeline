@@ -1,26 +1,16 @@
 from typing import Literal
-from pathlib import Path
 
-from pydantic import BaseModel, Field, PositiveInt
+from pydantic import BaseModel, PositiveInt
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
-    SettingsConfigDict,
-    YamlConfigSettingsSource
+    YamlConfigSettingsSource,
 )
 
 from src.common.enums.infra import ConnectionNames
 
+from .base import RULE_CONFIG, build_config
 
-CONFIG_DIR = Path(__file__).parents[2] / "config" / "config" / "rule.yaml"
-
-BASE_CONFIG = dict(
-    env_file=".env", 
-    env_file_encoding="utf-8", 
-    extra="ignore", 
-    yaml_file_encoding="utf-8", 
-    yaml_file=CONFIG_DIR
-)
 
 class VersionOverrideConfig(BaseModel):
     amount: PositiveInt
@@ -37,9 +27,12 @@ class RuleConfig(BaseModel):
 
 
 class RuleSettings(BaseSettings):
-    model_config = SettingsConfigDict(**BASE_CONFIG)
+    model_config = build_config(RULE_CONFIG)
 
     rule: RuleConfig
+
+    def get_config(self, **kwargs) -> RuleConfig:
+        return self.rule
 
     @classmethod
     def settings_customise_sources(
@@ -57,8 +50,3 @@ class RuleSettings(BaseSettings):
             YamlConfigSettingsSource(settings_cls),
             file_secret_settings,
         )
-
-
-if __name__ == "__main__":
-    print(CONFIG_DIR)
-    print(RuleSettings())

@@ -31,8 +31,42 @@ testpaths = ["tests"]
 pythonpath = ["."]       # allows `from src.models...` in tests
 
 [tool.ruff]
+exclude = [
+    ".git",
+    ".venv",
+    "build",
+    "dist",
+]
 line-length = 100
 target-version = "py310"
+src = ["src", "tests"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP"]
+select = [
+    "B",    # bugbear: likely bugs and unsafe patterns
+    "C4",   # comprehensions: clearer collection expressions
+    "E",    # pycodestyle: formatting and whitespace
+    "F",    # pyflakes: undefined names and unused symbols
+    "I",    # isort: deterministic import ordering
+    "PIE",  # unnecessary constructs
+    "RUF",  # Ruff-specific correctness and consistency checks
+    "SIM",  # simplify: readable control flow
+    "UP",   # pyupgrade: modern Python 3.10 syntax
+]
+ignore = [
+    "E501", # formatter owns line wrapping
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["src"]
+force-sort-within-sections = true
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["F841"]
+
+[tool.ruff.format]
+docstring-code-format = true
+indent-style = "space"
+line-ending = "auto"
+quote-style = "double"
+skip-magic-trailing-comma = false

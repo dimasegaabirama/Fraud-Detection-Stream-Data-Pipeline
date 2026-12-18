@@ -1,23 +1,33 @@
-
-
-from .infra import *
-from .infra.base import BASE_CONFIG
-
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
-    SettingsConfigDict,
-    YamlConfigSettingsSource
+    YamlConfigSettingsSource,
 )
 
+from src.common.enums.infra import ConnectionNames, ConnectionTypes
+
+from .base import INFRA_CONFIG, build_config
+from .infra import (
+    HadoopSettings, 
+    HiveSettings, 
+    KafkaSettings, 
+    PostgresSettings, 
+    RedisSettings
+)
+
+
 class InfraSettings(BaseSettings):
-    model_config = SettingsConfigDict(**BASE_CONFIG)
+    model_config = build_config(INFRA_CONFIG)
 
     hadoop: HadoopSettings
     kafka: KafkaSettings
     hive: HiveSettings
-    postgres: PostgresSettings 
+    postgres: PostgresSettings
     redis: RedisSettings
+
+    def get_config(self, key: ConnectionTypes, name: ConnectionNames, **kwargs):
+        config_key = getattr(self, key)
+        return config_key.get_connection(name)
 
     @classmethod
     def settings_customise_sources(
@@ -36,7 +46,7 @@ class InfraSettings(BaseSettings):
             file_secret_settings,
         )
 
-
 if __name__ == "__main__":
-    settings = InfraSettings()
-    print(settings.redis)
+    from src.common.enums.infra import HadoopConnection, HiveConnection
+    hadoop = InfraSettings().get_config(ConnectionTypes.HIVE, HadoopConnection.STORAGE_A)
+    print(hadoop)

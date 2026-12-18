@@ -1,70 +1,70 @@
-from enum import Enum
-from pathlib import Path
 import logging
 from logging import Logger
+from typing import ClassVar, Any
 
-from pydantic import model_validator
-from pydantic_settings import (
-    BaseSettings,
-    PydanticBaseSettingsSource,
-    SettingsConfigDict,
-    YamlConfigSettingsSource,
+from src.common.enums.infra import *
+from src.models.settings import (
+    ApiSettings, 
+    EndpointSettings, 
+    InfraSettings, 
+    RuleSettings, 
+    PipelineSettings
 )
 
-from src.models.settings import ApiSettings, InfraSettings, EndpointSettings, RuleSettings
-from .enums import ConfigType
 
-
-ConfigSettings = ApiSettings | InfraSettings | EndpointSettings | RuleSettings
+ConfigSettings = ApiSettings | InfraSettings | EndpointSettings | RuleSettings | PipelineSettings
 
 class AppSettings:
 
-    _config: dict[ConfigType, type[ConfigSettings]] = {}
-
-    _instance = None
+    _instance: ClassVar[Any | None] = None
+    _config: ClassVar[dict[ResourceTypes, Any]] = {
+        ResourceTypes.INFRA: InfraSettings,
+        ResourceTypes.API: ApiSettings,
+        ResourceTypes.ENDPOINT: EndpointSettings,
+        ResourceTypes.RULE: RuleSettings,
+        ResourceTypes.PIPELINE: PipelineSettings
+    }
 
     def __new__(cls, logger: Logger):
         if cls._instance is None:
-            logger.info("Initialize Settings instance...")
             cls._instance = super().__new__(cls)
-
-            cls._config = {
-                ConfigType.INFRA: InfraSettings,
-                ConfigType.API: ApiSettings,
-                ConfigType.ENDPOINT: EndpointSettings,
-                ConfigType.RULE: RuleSettings,
-            }
 
         return cls._instance
 
     def __init__(self, logger: Logger):
-        self.logger = logger
+        if getattr(self, "_initialized", False):
+            self._logger.info("Reusing existing AppSettings")
+            return
 
-    @classmethod
-    def set_config(
-        cls,
-        config_type: ConfigType,
-        config_settings: type[ConfigSettings]
-    ) -> None:
-        cls._config[config_type] = config_settings
+        self._logger = logger
+        self._initialized = True
+        self._logger.info("Initializing AppSettings")
 
-    @classmethod
     def get_config(
-        cls,
-        config_type: ConfigType
+        self,
+        resource_type: ResourceTypes,
+        name: ResourceNames | None = None,
+        key: str | ConnectionNames | None = None
     ) -> ConfigSettings:
 
-        config_settings = cls._config.get(config_type)
-
+        config_settings = self._config.get(resource_type, None)
         if config_settings is None:
-            raise ValueError(
-                f"Config type {config_type} doesn't exist"
+            raise Exception(
+                f"Resource type {resource_type} doesn't exist"
             )
 
-        return config_settings()
+        return config_settings().get_config(key=key, name=name)
 
 
 if __name__ == "__main__":
     logger = logging.getLogger(__name__)
-    settings = AppSettings(logger=logger)
-    print(settings.get_config(ConfigType.RULE))
+
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s | %(name)s | %(levelname)s | %(message)s"
+    )
+
+    settings = AppSettings(logger)
+    config = settings.get_config(ResourceTypes.API, ApiName.EXCHANGE_RATE)
+    print(config)
+

@@ -1,6 +1,8 @@
-from .base import BASE_CONFIG, BaseEndpointConfig
-from typing import Literal, Any
-from pydantic import BaseModel, PositiveInt, model_validator, Field
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field, model_validator
+
+from .base import BaseEndpointConfig
 
 
 class PostgresTableConfig(BaseModel):
@@ -9,26 +11,30 @@ class PostgresTableConfig(BaseModel):
     db_schema: str = Field("public", alias="schema")
     configs: dict[str, Any] | None = None
 
+
 class PostgresConfig(BaseEndpointConfig):
-    type: Literal["postgres"] 
+    type: Literal["postgres"]
     tables: list[PostgresTableConfig]
 
     @model_validator(mode="after")
     def validate_cdc(self):
-        table_slots = [config.configs.get("slot.name") for config in self.tables if config.configs.get("slot.name") == None]
-        if self.mode == "cdc" and table_slots:
-            raise ValueError(f"Slot for tables {','.join(table_slots)} must be required if config is CDC!")
+        tables_missing_slot = [
+            table.name for table in self.tables if (table.configs or {}).get("slot.name") is None
+        ]
+        if self.mode == "cdc" and tables_missing_slot:
+            raise ValueError(
+                f"CDC mode requires slot.name for tables: {', '.join(tables_missing_slot)}."
+            )
 
         return self
 
-    def _get_table_conf(self, table_name) -> PostgresTableConfig:
-        topic = [table_config for table_config in self.tables if table_config.name == table_name]
-        if not topic:
-            raise ValueError(f"Table config for {table_name} not found !!")
-        
-        return topic[0]
+    def _get_table_conf(self, table_name: str) -> PostgresTableConfig:
+        table = next((item for item in self.tables if item.name == table_name), None)
+        if table is None:
+            raise ValueError(f"Table config for {table_name} not found.")
 
-    def get_all_configs(self, table_name):
+        return table
+
+    def get_all_configs(self, table_name: str) -> dict[str, Any]:
         table_config = self._get_table_conf(table_name).configs or {}
-        return {**self.configs, **table_config}
-
+        return {**(self.configs or {}), **table_config}

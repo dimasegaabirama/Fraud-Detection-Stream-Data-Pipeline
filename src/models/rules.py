@@ -2,12 +2,12 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from src.models.enums import FraudType, ThresholdLevelType
+from src.common.enums.domain import RuleLevel, RuleName
 
 
 class RuleResult(BaseModel):
-    fraud_type: FraudType
-    level: ThresholdLevelType
+    fraud_type: RuleName
+    level: RuleLevel
 
     base_score: int = Field(ge=0)
     multiplier: float = Field(ge=0)
@@ -18,4 +18,4 @@ class RuleResult(BaseModel):
     evidence: dict[str, Any]
 
 
-RuleResults = dict[FraudType, RuleResult]
+RuleResults = dict[RuleName, RuleResult]

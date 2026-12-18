@@ -1,24 +1,26 @@
-from typing import Annotated
+from typing import Literal
 
-from .endpoint import HiveConfig, KafkaConfig, PostgresConfig
-from .endpoint.base import BASE_CONFIG
+from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, YamlConfigSettingsSource
 
-from pydantic import Field
-from pydantic_settings import (
-    BaseSettings,
-    PydanticBaseSettingsSource,
-    SettingsConfigDict,
-    YamlConfigSettingsSource
-)
+from src.common.enums.infra import SinkName, SourceName
 
+from .base import ENDPOINT_CONFIG, build_config
+from .endpoint import EndpointConfig
 
-EndpointConfig = Annotated[HiveConfig | KafkaConfig | PostgresConfig, Field(discriminator="type")]
 
 class EndpointSettings(BaseSettings):
-    model_config = SettingsConfigDict(**BASE_CONFIG)
+    model_config = build_config(ENDPOINT_CONFIG)
 
-    source: dict[str, EndpointConfig]
-    sink: dict[str, EndpointConfig]
+    source: dict[SourceName, EndpointConfig]
+    sink: dict[SinkName, EndpointConfig]
+
+    def get_config(self, key: Literal["sink", "source"], name: SourceName | SinkName, **kwargs) -> EndpointConfig:
+        config_key = getattr(self, key)
+        config = config_key.get(name)
+        if config is None:
+            raise ValueError(f"Config {key} for endpoint name {name} does not exist.")
+
+        return config
 
     @classmethod
     def settings_customise_sources(
@@ -36,14 +38,3 @@ class EndpointSettings(BaseSettings):
             YamlConfigSettingsSource(settings_cls),
             file_secret_settings,
         )
-
-
-if __name__ == "__main__":
-
-    from src.common.resources import SinkName, HiveTableName, KafkaTopic
-
-    endpoint_settings = EndpointSettings()
-
-    sink_name = "fact_fraud"
-    config = endpoint_settings.sink.get("fact_fraud")
-    print(config.get_all_configs(KafkaTopic.TRANSACTION.value))

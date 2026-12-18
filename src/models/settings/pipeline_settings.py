@@ -1,35 +1,32 @@
 from typing import Any
-from pathlib import Path
 
-from pydantic import BaseModel, Field, PositiveInt
+from pydantic import BaseModel
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
-    SettingsConfigDict,
-    YamlConfigSettingsSource
+    YamlConfigSettingsSource,
 )
+from src.common.enums.infra import PipelineName, ConnectionNames, ConnectionTypes
 
-
-CONFIG_DIR = Path(__file__).parents[2] / "config" / "config" / "pipeline.yaml"
-
-BASE_CONFIG = dict(
-    env_file=".env", 
-    env_file_encoding="utf-8", 
-    extra="ignore", 
-    yaml_file_encoding="utf-8", 
-    yaml_file=CONFIG_DIR
-)
+from .base import PIPELINE_CONFIG, build_config
 
 
 class PipelineConfig(BaseModel):
     file_path: str
     configs: dict[str, Any]
 
-class PipelineSettings(BaseSettings):
-    model_config = SettingsConfigDict(**BASE_CONFIG)
 
-    pipeline: dict[str, PipelineConfig]
-    
+class PipelineSettings(BaseSettings):
+    model_config = build_config(PIPELINE_CONFIG)
+
+    pipeline: dict[PipelineName, PipelineConfig]
+
+    def get_config(self, name: PipelineName, **kwargs) -> PipelineConfig:
+        config = self.pipeline.get(name)
+        if not config:
+            raise ValueError(f"Pipeline Name {name} does not exist.")
+        return config
+
     @classmethod
     def settings_customise_sources(
         cls,

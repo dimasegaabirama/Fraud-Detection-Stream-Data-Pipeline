@@ -27,9 +27,6 @@ class BootstrapInitializer:
         self.logger = logger
         self.settings = settings
 
-        self.env = env
-        self.t_env = StreamTableEnvironment.create(env)
-
     # Helpers
 
     @staticmethod

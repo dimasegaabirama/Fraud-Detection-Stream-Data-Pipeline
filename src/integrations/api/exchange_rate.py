@@ -6,7 +6,7 @@ from typing import Any
 import requests
 from requests.exceptions import HTTPError
 
-from src.common.connections import RedisConnection
+from common.enums.infra.connections import RedisConnection
 
 from src.config.settings import AppSettings
 from src.integrations.redis import RedisClient

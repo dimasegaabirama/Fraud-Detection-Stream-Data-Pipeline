@@ -2,7 +2,16 @@ from typing import Union
 from enum import Enum
 
 
-# CONNECTION COMMON
+# CONNECTION TYPES
+class ConnectionTypes(str, Enum):
+    KAFKA = "kafka"
+    HADOOP = "hadoop"
+    HIVE = "hive"
+    POSTGRES = "postgres"
+    REDIS = "redis"
+
+
+# CONNECTION COMMON NAME
 class KafkaConnection(str,Enum):
     TRANSACTION = "transaction"
 

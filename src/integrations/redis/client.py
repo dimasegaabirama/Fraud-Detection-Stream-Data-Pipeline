@@ -5,40 +5,43 @@ from typing import Any
 
 import redis
 from redis.connection import ConnectionPool
-from src.config.settings import AppSettings
+from src.config import ConfigType, AppSettings
+from src.common.enums.infra import RedisConnection
 
+
+RESOURCE_NAME = RedisConnection.FRAUD_SERVICE
 
 class RedisClient:
 
     _instance = None
     _pool = None
-    _client = None
 
-    def __new__(cls, logger: Logger, settings: AppSettings):
-        
+    def __new__(cls, settings: AppSettings):
         if cls._instance is None:
-            cls._logger.info("Creating RedisClient instance...")
             cls._instance = super().__new__(cls)
 
-        if cls._pool is None:
-            cls._logger.info("Establishing Redis connection pool...")
-
-            cls._pool = ConnectionPool(
-                host=settings.redis.host,
-                port=settings.redis.port,
-                db=settings.redis.db,
-                username=settings.redis.username,
-                password=settings.redis.password.get_secret_value()
-                if settings.redis.password
-                else None,
-                **settings.redis.configs.model_dump(),
-            )
-
         if cls._client is None:
-            cls._logger.info("Creating Redis client...")
             cls._client = redis.Redis(connection_pool=cls._pool)
 
         return cls._instance
+
+    def __init__(self, settings: AppSettings):
+        if getattr(self, "_initialized", False):
+            return
+
+        self.settings = settings.get_config(config_type=ConfigType.INFRA, resource_name=RESOURCE_NAME)
+
+        self._pool = ConnectionPool(
+            host=self.settings.connections.,
+            port=settings.redis.port,
+            db=settings.redis.db,
+            username=settings.redis.username,
+            password=settings.redis.password.get_secret_value()
+            if settings.redis.password
+            else None,
+            **settings.redis.configs.model_dump(),
+        )
+        self._initialized = True        
 
     @classmethod
     def set_connection_pool(cls, pool: ConnectionPool):
